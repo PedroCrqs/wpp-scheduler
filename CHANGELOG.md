@@ -8,6 +8,22 @@ Baseado em [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [5.3.0] - Unreleased
+
+### Added
+
+- **Class-based exclusions in `generalGroups`** _(src/neighborhood.js, src/dispatcher.js, accounts.example.json)_
+  - `generalGroups` entries now accept `{ id, excludeClasses }` objects in addition to plain string IDs, allowing a general group to opt out of specific neighborhood classes (e.g., `excludeClasses: ["ZONA_SUL"]`).
+  - Updated `dispatcher.js` fallback (`resolveGroups("GENERAL")`) so object entries are always resolved to string group IDs.
+
+### Adicionado
+
+- **Exclusões por classe em `generalGroups`** _(src/neighborhood.js, src/dispatcher.js, accounts.example.json)_
+  - Entradas em `generalGroups` agora aceitam objetos `{ id, excludeClasses }` além de strings simples, permitindo que um grupo geral ignore classes de bairros específicas (ex.: `excludeClasses: ["ZONA_SUL"]`).
+  - Atualizado o fallback em `dispatcher.js` (`resolveGroups("GENERAL")`) para garantir que todas as entradas sejam resolvidas para strings de IDs de grupo.
+
+---
+
 ## [5.2.3] - 2026-11-25
 
 ### Fixed

@@ -3,7 +3,12 @@
     "myBsuid": "000000000000000@lid",
     "generalGroups": [
       "120363000000000001@g.us",
-      "120363000000000002@g.us"
+      {
+        "id": "120363000000000002@g.us",
+        "excludeClasses": [
+          "ZONA_SUL"
+        ]
+      }
     ],
     "specificGroups": [
       {

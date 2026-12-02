@@ -31,7 +31,25 @@ function classifyNeighborhood(neighborhood) {
   return "GENERAL";
 }
 
+/**
+ * Resolves eligible general group IDs for an announcement class.
+ * Entries in GENERAL_GROUPS can be plain string IDs or objects with
+ * { id, excludeClasses } to omit specific classes (e.g. ZONA_SUL).
+ */
+function resolveGeneralGroups(announcementClass) {
+  return GENERAL_GROUPS.filter((entry) => {
+    if (typeof entry === "string") return true;
+    if (!entry || typeof entry.id !== "string") return false;
+    const excluded = Array.isArray(entry.excludeClasses)
+      ? entry.excludeClasses
+      : [];
+    return !excluded.includes(announcementClass);
+  }).map((entry) => (typeof entry === "string" ? entry : entry.id));
+}
+
 function resolveGroups(announcementClass) {
+  const general = resolveGeneralGroups(announcementClass);
+
   const eligible = SPECIFIC_GROUPS.filter((g) => {
     if (announcementClass === "GENERAL") return false;
     if (g.class === announcementClass) return true;
@@ -44,7 +62,7 @@ function resolveGroups(announcementClass) {
   }).map((g) => g.id);
 
   // Deduplica usando Set
-  return [...new Set([...GENERAL_GROUPS, ...eligible])];
+  return [...new Set([...general, ...eligible])];
 }
 
 module.exports = { extractNeighborhood, classifyNeighborhood, resolveGroups };

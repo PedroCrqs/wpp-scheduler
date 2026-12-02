@@ -1,5 +1,5 @@
 const state = require("./state");
-const { GENERAL_GROUPS } = require("./config");
+const { resolveGroups } = require("./neighborhood");
 const { sleep, shuffle, microVary } = require("./helpers");
 const persistence = require("./persistence");
 const { dailyReset, initResetScheduler } = require("./scheduler");
@@ -65,7 +65,7 @@ async function executeDispatch(index) {
   let successes = 0;
   let failures = 0;
 
-  const targetGroups = shuffle(message.targetGroups || GENERAL_GROUPS);
+  const targetGroups = shuffle(message.targetGroups || resolveGroups("GENERAL"));
 
   await persistence.log(
     "DISPATCH",
