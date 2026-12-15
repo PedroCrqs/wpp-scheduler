@@ -147,6 +147,14 @@ Em produção, o sistema roda como 3 containers isolados (`wpp-account1`, `wpp-a
 
 ---
 
+### Licença
+
+Copyright (c) 2024-2026 Pedro Cerqueira ([PedroCrqs](https://github.com/PedroCrqs)). Todos os direitos reservados (*All Rights Reserved*).
+
+Este repositório é público exclusivamente para fins de portfólio e avaliação técnica. Nenhuma licença é concedida para copiar, modificar, redistribuir ou utilizar este software sem autorização prévia por escrito. Consulte o arquivo [LICENSE](LICENSE) para mais detalhes.
+
+---
+
 ## 🇺🇸 English
 
 ### Overview
@@ -285,3 +293,11 @@ In production, three isolated worker containers (`wpp-account1`, `wpp-account2`,
 | **Phase 3 — Modularization & Hardening** | `v3.0.0` – `v3.6.3` | Modular decomposition under `src/*`, expansion to 3 accounts and 14 daily slots, per-account formatters, `recoverSendingSlots`, and frame/network fail-fast exits. |
 | **Phase 4 — SQLite Auto-Scheduling** | `v4.0.0` – `v4.0.6` | Automated database-driven selection (`Dispatch_Cycle` / `Dispatched_Today`), anti-ban utilities (`helpers.js`), post-dispatch cycle commits, and Drive file-lock coordination. |
 | **Phase 5 — PostgreSQL, Docker & Resilience** | `v5.0.0` – `v5.3.0` | Atomic PostgreSQL reservations, Docker containerization, `ZONA_SUL` + `excludeClasses`, pt-BR localization, externalized secrets, and post-auth watchdog with `pageerror` diagnostics. |
+
+---
+
+### License
+
+Copyright (c) 2024-2026 Pedro Cerqueira ([PedroCrqs](https://github.com/PedroCrqs)). All Rights Reserved.
+
+This repository is publicly visible solely for portfolio and technical evaluation purposes. No license is granted to copy, modify, redistribute, or use this software without prior written permission. See [LICENSE](LICENSE) for details.
