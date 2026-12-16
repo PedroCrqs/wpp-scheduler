@@ -4,28 +4,52 @@ const {
   NEIGHBORHOOD_CLASSES,
 } = require("./config");
 
+function normalizeText(value) {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function matchesKeyword(normalizedNeighborhood, normalizedKeyword) {
+  if (!normalizedKeyword) return false;
+  if (normalizedNeighborhood === normalizedKeyword) return true;
+  const pattern = new RegExp(
+    `(?:^|[^a-z0-9])${escapeRegex(normalizedKeyword)}(?:$|[^a-z0-9])`,
+  );
+  return pattern.test(normalizedNeighborhood);
+}
+
+// Ordena palavras-chave por tamanho decrescente para que termos mais específicos
+// (ex: "barra da tijuca", "barra olimpica") tenham prioridade sobre termos
+// mais curtos (ex: "barra", "tijuca").
+const SORTED_CLASS_KEYWORDS = Object.entries(NEIGHBORHOOD_CLASSES)
+  .filter(([cls]) => cls !== "RECREIO_BARRA")
+  .flatMap(([cls, keywords]) =>
+    keywords.map((keyword) => ({ cls, keyNorm: normalizeText(keyword) })),
+  )
+  .filter((entry) => entry.keyNorm.length > 0)
+  .sort((a, b) => b.keyNorm.length - a.keyNorm.length);
+
 function extractNeighborhood(text) {
+  if (!text || typeof text !== "string") return null;
   const match = text.match(/_([^_]+)_/);
   return match ? match[1].trim().toLowerCase() : null;
 }
 
 function classifyNeighborhood(neighborhood) {
-  if (!neighborhood) return "GENERAL";
-  const normalized = neighborhood
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+  if (!neighborhood || typeof neighborhood !== "string") return "GENERAL";
+  const normalized = normalizeText(neighborhood);
+  if (!normalized) return "GENERAL";
 
-  for (const [cls, keywords] of Object.entries(NEIGHBORHOOD_CLASSES)) {
-    if (cls === "RECREIO_BARRA") continue;
-    for (const keyword of keywords) {
-      const keyNorm = keyword
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-      if (normalized.includes(keyNorm) || keyNorm.includes(normalized)) {
-        return cls;
-      }
+  for (const { cls, keyNorm } of SORTED_CLASS_KEYWORDS) {
+    if (matchesKeyword(normalized, keyNorm)) {
+      return cls;
     }
   }
   return "GENERAL";

@@ -71,9 +71,9 @@ O algoritmo resolve dois requisitos simultâneos: **nenhum imóvel pode ser anun
 
 #### Segmentação Geográfica Imobiliária (`src/neighborhood.js`)
 
-O motor extrai o bairro a partir do primeiro token em itálico (`_..._`) da descrição padronizada do anúncio, remove acentos via normalização Unicode `NFD` e realiza correspondência bidirecional sobre o catálogo do Rio de Janeiro:
+O motor extrai o bairro a partir do primeiro token em itálico (`_..._`) da descrição padronizada do anúncio, remove acentos via normalização Unicode `NFD` e realiza correspondência por fronteira de token priorizada pelo termo mais longo (evitando colisões como `Tijuca` vs `Barra da Tijuca` ou `Barra` vs `Barra Olímpica`):
 
-- **Classes Territoriais:** `JACAREPAGUA` (10 bairros), `BARRA`, `RECREIO`, `VARGENS`, `BARRA_OLIMPICA`, `ZONA_SUL` (todos os 18 bairros oficiais do IPP + sub-regiões como Arpoador, Horto e Fonte da Saudade), classe composta exclusiva de grupos `RECREIO_BARRA` e fallback `GENERAL`.
+- **Classes Territoriais:** `JACAREPAGUA` (10 bairros), `BARRA`, `RECREIO`, `VARGENS`, `BARRA_OLIMPICA`, `ZONA_SUL` (todos os 18 bairros oficiais do IPP + sub-regiões como Arpoador, Horto e Fonte da Saudade), `ZONA_NORTE` (Tijuca e Grande Tijuca), `CENTRO` (Centro e região central), classe composta exclusiva de grupos `RECREIO_BARRA` e fallback `GENERAL`.
 - **Exclusões por Classe (`excludeClasses`):** Grupos gerais podem declarar exceções declarativas (por exemplo, impedindo que anúncios `ZONA_SUL` sejam enviados a grupos de corretores focados na Zona Oeste/Sudoeste), com deduplicação final via `Set`.
 
 #### Plano de Controle e Isolamento de Sessão
@@ -130,7 +130,7 @@ Em produção, o sistema roda como 3 containers isolados (`wpp-account1`, `wpp-a
 ### Estratégia de Testes
 
 - **Framework:** Runner nativo do Node.js (`node:test` + `node:assert/strict`), sem dependências extras de desenvolvimento.
-- **Cobertura Atual:** O arquivo `tests/neighborhood.test.js` valida o núcleo de roteamento (`resolveGroups`), verificando a interação entre `generalGroups`, regras de opt-out (`excludeClasses`), classes compostas (`RECREIO_BARRA`), `ZONA_SUL` e fallback `GENERAL`.
+- **Cobertura Atual:** O arquivo `tests/neighborhood.test.js` valida a extração (`extractNeighborhood`), classificação (`classifyNeighborhood` — incluindo isolamento `Tijuca` vs `Barra da Tijuca`, `Barra Olímpica` vs `Barra`, `ZONA_NORTE`, `CENTRO` e todos os bairros ativos no PostgreSQL) e o núcleo de roteamento (`resolveGroups`), verificando `generalGroups`, regras de opt-out (`excludeClasses`), classes compostas (`RECREIO_BARRA`), `ZONA_SUL` e fallback `GENERAL`.
 - **Escopo e Evolução:** Testes de concorrência entre 3 instâncias contra PostgreSQL foram conduzidos durante a migração da `v5.0.0`, mas ainda não há suíte automatizada versionada cobrindo `auto-scheduler.js`, `scheduler.js`, `dispatcher.js` e `persistence.js` — sendo esta a principal frente de expansão de testes do repositório.
 
 ---
@@ -143,7 +143,7 @@ Em produção, o sistema roda como 3 containers isolados (`wpp-account1`, `wpp-a
 | **Fase 2 — Confiabilidade de Agendamento** | `v2.0.0` – `v2.1.2` | Migração para I/O assíncrono, fila sequencial de envio, fuso `America/Sao_Paulo`, recuperação de slots perdidos e correção de race conditions. |
 | **Fase 3 — Modularização & Hardening** | `v3.0.0` – `v3.6.3` | Decomposição em `src/*`, expansão para 3 contas e 14 slots diários, formatadores distintos por conta, `recoverSendingSlots` e fail-fast para erros de frame/rede. |
 | **Fase 4 — Auto-Scheduling em SQLite** | `v4.0.0` – `v4.0.6` | Leitura automatizada do banco de imóveis (`Dispatch_Cycle` / `Dispatched_Today`), primitivas anti-ban (`helpers.js`), commit pós-envio e lock distribuído via arquivo no Drive. |
-| **Fase 5 — PostgreSQL, Docker & Resiliência** | `v5.0.0` – `v5.3.0` | Migração para reservas atômicas no PostgreSQL, conteinerização Docker, expansão `ZONA_SUL` + `excludeClasses`, localização pt-BR, desacoplamento de segredos e watchdog pós-auth com diagnóstico `pageerror`. |
+| **Fase 5 — PostgreSQL, Docker & Resiliência** | `v5.0.0` – `v5.3.1` | Migração para reservas atômicas no PostgreSQL, conteinerização Docker, expansão `ZONA_SUL`/`ZONA_NORTE`/`CENTRO` + `excludeClasses`, classificação por fronteira de token mais longo, localização pt-BR, desacoplamento de segredos e watchdog pós-auth com diagnóstico `pageerror`. |
 
 ---
 
@@ -220,9 +220,9 @@ The reservation engine guarantees two invariants simultaneously: **no property i
 
 #### Real Estate Geographic Segmentation (`src/neighborhood.js`)
 
-The classifier extracts the neighborhood from the first italic `_..._` token in the standardized listing description, strips diacritics via Unicode `NFD`, and runs bidirectional matching against Rio de Janeiro's real estate taxonomy:
+The classifier extracts the neighborhood from the first italic `_..._` token in the standardized listing description, strips diacritics via Unicode `NFD`, and runs longest-keyword-first token-boundary matching against Rio de Janeiro's real estate taxonomy (preventing collisions such as `Tijuca` vs `Barra da Tijuca` or `Barra` vs `Barra Olímpica`):
 
-- **Territorial Classes:** `JACAREPAGUA` (10 neighborhoods), `BARRA`, `RECREIO`, `VARGENS`, `BARRA_OLIMPICA`, `ZONA_SUL` (all 18 official IPP neighborhoods plus sub-regions such as Arpoador, Horto, and Fonte da Saudade), the composite group class `RECREIO_BARRA`, and `GENERAL` fallback.
+- **Territorial Classes:** `JACAREPAGUA` (10 neighborhoods), `BARRA`, `RECREIO`, `VARGENS`, `BARRA_OLIMPICA`, `ZONA_SUL` (all 18 official IPP neighborhoods plus sub-regions such as Arpoador, Horto, and Fonte da Saudade), `ZONA_NORTE` (Tijuca and Grande Tijuca), `CENTRO` (Centro and central area), the composite group class `RECREIO_BARRA`, and `GENERAL` fallback.
 - **Class Opt-Outs (`excludeClasses`):** Broad general groups can declaratively exclude specific regions (e.g., filtering `ZONA_SUL` listings out of West/Southwest Zone broker groups), with final target deduplication via `Set`.
 
 #### Control Plane
@@ -279,7 +279,7 @@ In production, three isolated worker containers (`wpp-account1`, `wpp-account2`,
 ### Testing Strategy
 
 - **Framework:** Native Node.js test runner (`node:test` + `node:assert/strict`) with zero external test dependencies.
-- **Current Coverage:** `tests/neighborhood.test.js` validates `resolveGroups()` routing logic across plain `generalGroups`, `{ id, excludeClasses }` opt-outs, composite `RECREIO_BARRA` matching, `ZONA_SUL`, and `GENERAL` fallbacks.
+- **Current Coverage:** `tests/neighborhood.test.js` validates `extractNeighborhood()`, `classifyNeighborhood()` (including `Tijuca` vs `Barra da Tijuca` and `Barra Olímpica` vs `Barra` isolation, `ZONA_NORTE`, `CENTRO`, and all active PostgreSQL neighborhoods), and `resolveGroups()` routing logic across plain `generalGroups`, `{ id, excludeClasses }` opt-outs, composite `RECREIO_BARRA` matching, `ZONA_SUL`, and `GENERAL` fallbacks.
 - **Current Gaps:** While 3-instance PostgreSQL concurrency was exercised during the `v5.0.0` migration, automated tests for `auto-scheduler.js`, `scheduler.js`, `dispatcher.js`, and `persistence.js` are not yet committed and represent the main testing backlog.
 
 ---
@@ -292,7 +292,7 @@ In production, three isolated worker containers (`wpp-account1`, `wpp-account2`,
 | **Phase 2 — Scheduling Reliability** | `v2.0.0` – `v2.1.2` | Async I/O rewrite, sequential dispatch queue, `America/Sao_Paulo` timezone handling, missed-slot catch-up, and race-condition fixes. |
 | **Phase 3 — Modularization & Hardening** | `v3.0.0` – `v3.6.3` | Modular decomposition under `src/*`, expansion to 3 accounts and 14 daily slots, per-account formatters, `recoverSendingSlots`, and frame/network fail-fast exits. |
 | **Phase 4 — SQLite Auto-Scheduling** | `v4.0.0` – `v4.0.6` | Automated database-driven selection (`Dispatch_Cycle` / `Dispatched_Today`), anti-ban utilities (`helpers.js`), post-dispatch cycle commits, and Drive file-lock coordination. |
-| **Phase 5 — PostgreSQL, Docker & Resilience** | `v5.0.0` – `v5.3.0` | Atomic PostgreSQL reservations, Docker containerization, `ZONA_SUL` + `excludeClasses`, pt-BR localization, externalized secrets, and post-auth watchdog with `pageerror` diagnostics. |
+| **Phase 5 — PostgreSQL, Docker & Resilience** | `v5.0.0` – `v5.3.1` | Atomic PostgreSQL reservations, Docker containerization, `ZONA_SUL`/`ZONA_NORTE`/`CENTRO` + `excludeClasses`, longest-token-boundary classification, pt-BR localization, externalized secrets, and post-auth watchdog with `pageerror` diagnostics. |
 
 ---
 

@@ -8,6 +8,41 @@ Baseado em [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [5.3.1] - 2026-12-16
+
+### Fixed
+
+- **Neighborhood substring collisions (`Tijuca` vs `Barra da Tijuca`, `Barra Olímpica` vs `Barra`)** _(src/neighborhood.js, tests/neighborhood.test.js)_
+  - Removed reverse substring matching (`keyNorm.includes(normalized)`) that caused `"tijuca"` to match `"barra da tijuca"` and misroute Tijuca listings to `BARRA` / `RECREIO_BARRA` groups.
+  - Replaced insertion-order matching with longest-keyword-first token-boundary matching, ensuring `"barra olimpica"` resolves to `BARRA_OLIMPICA` instead of matching `"barra"` (`BARRA`), and `"barra da tijuca"` / `"joá / barra da tijuca"` resolve to `BARRA` without colliding with `Tijuca`.
+  - Added null/non-string guards in `extractNeighborhood()` and `classifyNeighborhood()`.
+
+### Added
+
+- **`ZONA_NORTE` and `CENTRO` neighborhood classes** _(src/config.js, tests/neighborhood.test.js, README.md)_
+  - Added `ZONA_NORTE` (covering Tijuca, Maracanã, Vila Isabel, Grajaú, Andaraí, Praça da Bandeira, Alto da Boa Vista, São Cristóvão, and Méier) and `CENTRO` (covering Centro, Lapa, Santa Teresa, Cidade Nova, Estácio, Rio Comprido, Catumbi, Saúde, Gamboa, and Santo Cristo) based on active `Disponível` listings in PostgreSQL (`imoveis-database`).
+  - Expanded `tests/neighborhood.test.js` with unit tests covering `classifyNeighborhood()` and `extractNeighborhood()` across all active PostgreSQL neighborhoods.
+
+### Corrigido
+
+- **Colisões de substring na classificação de bairros (`Tijuca` vs `Barra da Tijuca`, `Barra Olímpica` vs `Barra`)** _(src/neighborhood.js, tests/neighborhood.test.js)_
+  - Removida a comparação reversa por substring (`keyNorm.includes(normalized)`), que fazia `"tijuca"` casar com `"barra da tijuca"` e direcionar imóveis da Tijuca para grupos de `BARRA` / `RECREIO_BARRA`.
+  - Substituída a busca por ordem de inserção por correspondência com fronteira de token ordenada do termo mais longo para o mais curto, garantindo que `"barra olimpica"` seja classificado como `BARRA_OLIMPICA` (sem cair em `"barra"`) e que `"barra da tijuca"` / `"joá / barra da tijuca"` sejam classificados como `BARRA` sem colidir com `Tijuca`.
+  - Adicionadas validações defensivas para entradas nulas ou inválidas em `extractNeighborhood()` e `classifyNeighborhood()`.
+
+### Adicionado
+
+- **Classes territoriais `ZONA_NORTE` e `CENTRO`** _(src/config.js, tests/neighborhood.test.js, README.md)_
+  - Adicionadas as classes `ZONA_NORTE` (cobrindo Tijuca, Maracanã, Vila Isabel, Grajaú, Andaraí, Praça da Bandeira, Alto da Boa Vista, São Cristóvão e Méier) e `CENTRO` (cobrindo Centro, Lapa, Santa Teresa, Cidade Nova, Estácio, Rio Comprido, Catumbi, Saúde, Gamboa e Santo Cristo) com base nos imóveis marcados como `Disponível` no PostgreSQL (`imoveis-database`).
+  - Expandido `tests/neighborhood.test.js` com testes unitários para `classifyNeighborhood()` e `extractNeighborhood()` cobrindo todos os bairros ativos no banco.
+
+---
+
+> **Commit:** `fix(neighborhood): prevent Tijuca/Barra collisions and add ZONA_NORTE and CENTRO classes [v5.3.1]`  
+> **Tag:** `v5.3.1`
+
+---
+
 ## [5.3.0] - 2026-12-02
 
 ### Added
