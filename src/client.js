@@ -50,6 +50,7 @@ const client = new Client({
       "--no-first-run",
       "--disable-gpu",
       "--disable-software-rasterizer",
+      "--js-flags=--max-old-space-size=512",
     ],
   },
 });
@@ -64,7 +65,54 @@ let isClientReady = false;
 let authReadyWatchdog = null;
 let restartTimer = null;
 let lastPageError = null;
+let missedCheckCronInitialized = false;
+let tabRefreshCronInitialized = false;
 const monitoredPages = new WeakSet();
+
+const TAB_REFRESH_CRON_BY_INSTANCE = {
+  account1: "15 3 * * *",
+  account2: "30 3 * * *",
+  account3: "45 3 * * *",
+};
+
+function initTabRefreshScheduler() {
+  if (tabRefreshCronInitialized) return;
+  tabRefreshCronInitialized = true;
+
+  const expression = TAB_REFRESH_CRON_BY_INSTANCE[INSTANCE] || "50 3 * * *";
+  cron.schedule(
+    expression,
+    async () => {
+      if (
+        !isClientReady ||
+        state.dispatchRunning ||
+        state.pendingDispatches.length > 0
+      ) {
+        await persistence.log(
+          "MAINTENANCE",
+          "Reload preventivo da aba adiado (cliente não pronto ou disparo em andamento).",
+        );
+        return;
+      }
+
+      const page = client.pupPage;
+      if (!page || page.isClosed()) return;
+
+      await persistence.log(
+        "MAINTENANCE",
+        "Executando reload preventivo da aba do Chromium (janela 03:00–04:00) para liberar memória.",
+      );
+      try {
+        isClientReady = false;
+        startAuthReadyWatchdog();
+        await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
+      } catch (err) {
+        await scheduleRestart(`Falha no reload preventivo da aba: ${err.message}`);
+      }
+    },
+    { timezone: "America/Sao_Paulo" },
+  );
+}
 
 function cleanStaleSessionLocks() {
   const sessionDir = path.join(SESSIONS_DIR, `session-scheduler-bot-${INSTANCE}`);
@@ -250,9 +298,14 @@ client.once("ready", async () => {
     initResetScheduler();
   }
 
-  cron.schedule("* * * * *", checkMissedDispatches, {
-    timezone: "America/Sao_Paulo",
-  });
+  if (!missedCheckCronInitialized) {
+    missedCheckCronInitialized = true;
+    cron.schedule("* * * * *", checkMissedDispatches, {
+      timezone: "America/Sao_Paulo",
+    });
+  }
+
+  initTabRefreshScheduler();
 });
 
 // ─── Eventos de sessão ───────────────────────────────────────────────────────
