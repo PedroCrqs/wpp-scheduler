@@ -8,6 +8,34 @@ Baseado em [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [5.3.2] - 2026-12-21
+
+### Changed
+
+- **Chromium V8 heap cap & off-hours preventive tab reload** _(src/client.js)_
+  - Added `--js-flags=--max-old-space-size=512` to Puppeteer launch arguments to force V8 garbage collection before renderer memory leaks escalate.
+  - Added `initTabRefreshScheduler()` (`America/Sao_Paulo`) to reload the WhatsApp Web tab (`client.pupPage.reload({ waitUntil: "domcontentloaded" })`) during the quiet off-hours window (`03:15` for `account1`, `03:30` for `account2`, `03:45` for `account3`), avoiding both the `00:00` daily reset and `09:00–22:45` dispatch slots.
+  - Guarded tab reload with `isClientReady && !state.dispatchRunning && state.pendingDispatches.length === 0` so active or queued dispatches are never interrupted.
+
+### Fixed
+
+- **Duplicate missed-dispatch cron on `ready`** _(src/client.js)_
+  - Guarded `cron.schedule("* * * * *", checkMissedDispatches)` with `missedCheckCronInitialized` so re-emitted `ready` events after preventive tab reloads or client restarts do not stack duplicate cron tasks.
+
+### Alterado
+
+- **Limite de heap V8 do Chromium e reload preventivo da aba na madrugada** _(src/client.js)_
+  - Adicionado `--js-flags=--max-old-space-size=512` aos argumentos do Puppeteer para acionar o *garbage collector* do V8 antes que vazamentos do *renderer* cresçam em excesso.
+  - Adicionado `initTabRefreshScheduler()` (`America/Sao_Paulo`) para recarregar a aba do WhatsApp Web (`client.pupPage.reload({ waitUntil: "domcontentloaded" })`) fora do reset das `00:00` e antes dos disparos das `09:00` (`03:15` para `account1`, `03:30` para `account2`, `03:45` para `account3`).
+  - Protegido o reload com `isClientReady && !state.dispatchRunning && state.pendingDispatches.length === 0`, adiando a manutenção se houver disparo em curso ou pendente.
+
+### Corrigido
+
+- **Cron duplicado de `checkMissedDispatches` no evento `ready`** _(src/client.js)_
+  - Protegido `cron.schedule("* * * * *", checkMissedDispatches)` com `missedCheckCronInitialized` para evitar múltiplas instâncias do cron após reloads preventivos da aba ou reinicializações do cliente.
+
+---
+
 ## [5.3.1] - 2026-12-16
 
 ### Fixed
