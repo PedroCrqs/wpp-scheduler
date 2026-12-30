@@ -8,6 +8,39 @@ Baseado em [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [5.3.3] - 2026-12-29
+
+### Fixed
+
+- **Premature post-cycle reset dispatching next day's queue early** _(src/dispatcher.js, src/scheduler.js)_
+  - Removed the `state.dispatchesDone === 14` trigger that called `dailyReset(false)` immediately after slot 14, which generated next-day schedules, armed `node-cron` jobs for the same evening, reserved extra rows under the current date in `Dispatched_Today`, and destroyed `state.resetCronTask`.
+  - Protected `dailyReset(reschedule)` with `try ... finally` so `initResetScheduler()` remains armed even if `autoFeedQueue()` fails transiently, and only destroys `resetCronTask` when `reschedule` is `false`.
+  - Restored the `state.scheduleDate !== todaySP` guard in `checkMissedDispatches()` and null-safe `state.resetCronTask?.destroy()` in `handleStopMidnightReset()`.
+
+- **Stale cross-day queue and schedule persistence on boot** _(src/persistence.js, src/client.js, src/commands.js, src/helpers.js, src/auto-scheduler.js)_
+  - Restricted `loadQueue()` and `loadSchedule()` to `America/Sao_Paulo` today (`toSPDate()`), preventing yesterday's crashed queues or stale schedules from blocking today's auto-feed or watchdog checks.
+  - Extracted shared `toSPDate()` helper in `src/helpers.js` and awaited `persistence.saveSchedule()` in `client.js` and `commands.js`.
+
+### Added
+
+- **Regression tests for reset, watchdog, and persistence** _(tests/scheduler.test.js)_
+  - Added `node:test` coverage verifying slot 14 does not trigger a premature reset, `dailyReset(true)` preserves the midnight cron on DB errors, `dailyReset(false)` tears it down, `checkMissedDispatches()` ignores stale dates, and `loadQueue()`/`loadSchedule()` reject yesterday's files.
+
+### Corrigido
+
+- **Reset prematuro pós-ciclo disparando a fila do dia seguinte no mesmo dia** _(src/dispatcher.js, src/scheduler.js)_
+  - Removido o gatilho `state.dispatchesDone === 14` que chamava `dailyReset(false)` logo após o 14º disparo, evitando a criação antecipada de crons para a mesma noite, reservas duplicadas na data atual em `Dispatched_Today` e a destruição de `state.resetCronTask`.
+  - Protegido `dailyReset(reschedule)` com `try ... finally` para manter `initResetScheduler()` armado mesmo em falhas transitórias de `autoFeedQueue()`, destruindo `resetCronTask` apenas quando `reschedule` for `false`.
+  - Restaurada a guarda `state.scheduleDate !== todaySP` em `checkMissedDispatches()` e usado `state.resetCronTask?.destroy()` em `handleStopMidnightReset()`.
+
+### Alterado / Adicionado
+
+- **Persistência diária estrita e testes de regressão** _(src/persistence.js, src/client.js, src/commands.js, src/helpers.js, src/auto-scheduler.js, tests/scheduler.test.js)_
+  - Restringidos `loadQueue()` e `loadSchedule()` à data atual em `America/Sao_Paulo` (`toSPDate()`), evitando que filas ou agendas de dias anteriores bloqueiem o auto-feed ou o watchdog no boot.
+  - Centralizado `toSPDate()` em `src/helpers.js`, adicionado `await` em `persistence.saveSchedule()` e incluída suíte `node:test` em `tests/scheduler.test.js`.
+
+---
+
 ## [5.3.2] - 2026-12-21
 
 ### Changed
