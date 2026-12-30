@@ -1,6 +1,7 @@
 const cron = require("node-cron");
 const state = require("./state");
 const persistence = require("./persistence");
+const { toSPDate } = require("./helpers");
 const {
   fetchAndReserveAnnouncements,
   pruneOldReservations,
@@ -111,51 +112,47 @@ async function autoFeedQueue() {
 async function dailyReset(reschedule = true) {
   await persistence.log("RESET", "Reset diário acionado");
 
-  if (state.resetCronTask) {
+  if (!reschedule && state.resetCronTask) {
     state.resetCronTask.destroy();
     state.resetCronTask = null;
     state.resetCronInitialized = false;
   }
 
-  state.todayQueue = [];
-  state.dispatchesDone = 0;
-  state.processedMessages.clear();
-  state.pendingDispatches = [];
-  state.dispatchRunning = false;
-  state.watchdogScheduled = new Set();
+  try {
+    state.todayQueue = [];
+    state.dispatchesDone = 0;
+    state.processedMessages.clear();
+    state.pendingDispatches = [];
+    state.dispatchRunning = false;
+    state.watchdogScheduled = new Set();
 
-  state.SCHEDULE = generateSchedule();
-  state.scheduleDate = new Date().toLocaleDateString("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  });
+    state.SCHEDULE = generateSchedule();
+    state.scheduleDate = toSPDate();
 
-  await persistence.saveSchedule();
+    await persistence.saveSchedule();
 
-  const loaded = await autoFeedQueue();
+    const loaded = await autoFeedQueue();
 
-  await persistence.log(
-    "RESET",
-    `Fila limpa | Novo cronograma: ${state.SCHEDULE.join(", ")} | ${loaded} anúncio(s) carregados`,
-  );
+    await persistence.log(
+      "RESET",
+      `Fila limpa | Novo cronograma: ${state.SCHEDULE.join(", ")} | ${loaded} anúncio(s) carregados`,
+    );
 
-  await scheduleDispatches();
+    await scheduleDispatches();
 
-  if (reschedule) initResetScheduler();
-
-  return loaded;
+    return loaded;
+  } finally {
+    if (reschedule) initResetScheduler();
+  }
 }
 
 async function checkMissedDispatches() {
   const { queueDispatch } = require("./dispatcher");
 
-  const todaySP = new Date().toLocaleDateString("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  });
+  const todaySP = toSPDate();
   const current = nowSP();
 
-  if (!state.scheduleDate) return;
-  // if (!state.scheduleDate || state.scheduleDate !== todaySP) return;
-  // A verificação scheduleData !== todaySP está bloqueando o WATCHDOG
+  if (!state.scheduleDate || state.scheduleDate !== todaySP) return;
 
   if (current < "09:00" || current >= "22:00") return;
 

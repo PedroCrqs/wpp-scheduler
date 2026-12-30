@@ -33,13 +33,12 @@ const {
   resolveGroups,
 } = require("./neighborhood");
 const { mergeFormat, mergeFormat2 } = require("./format");
+const { toSPDate } = require("./helpers");
 const { INSTANCE } = require("./config");
 const persistence = require("./persistence");
 
 function todaySP() {
-  return new Date().toLocaleDateString("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  });
+  return toSPDate();
 }
 
 function applyFormat(body) {

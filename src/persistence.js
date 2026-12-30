@@ -1,6 +1,7 @@
 const fs = require("fs");
 const fsPromises = require("fs").promises;
 const { QUEUE_PATH, LOG_PATH, SCHEDULE_PATH } = require("./config");
+const { toSPDate } = require("./helpers");
 const state = require("./state");
 
 async function log(type, detail) {
@@ -32,21 +33,10 @@ function loadQueue() {
   try {
     const data = JSON.parse(fs.readFileSync(QUEUE_PATH, "utf8"));
     if (data.length > 0) {
-      const toSPDate = (d) =>
-        new Date(d).toLocaleDateString("en-CA", {
-          timeZone: "America/Sao_Paulo",
-        });
-      const todaySP = toSPDate(new Date());
+      const todaySP = toSPDate();
       const receivedSP = toSPDate(data[0].receivedAt);
-      const yesterdaySP = toSPDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
-      const hasUnsentMessages = data.some(
-        (m) => m.status === "waiting" || m.status === "sending",
-      );
 
-      if (
-        receivedSP === todaySP ||
-        (receivedSP === yesterdaySP && hasUnsentMessages)
-      ) {
+      if (receivedSP === todaySP) {
         return data;
       }
     }
@@ -68,12 +58,10 @@ async function saveSchedule() {
 function loadSchedule() {
   try {
     const data = JSON.parse(fs.readFileSync(SCHEDULE_PATH, "utf8"));
-    const todaySP = new Date().toLocaleDateString("en-CA", {
-      timeZone: "America/Sao_Paulo",
-    });
+    const todaySP = toSPDate();
     if (Array.isArray(data) && data.length === 14)
       return { slots: data, date: todaySP };
-    if (data.slots && data.date) return data;
+    if (data.slots && data.date === todaySP) return data;
   } catch {}
   return null;
 }

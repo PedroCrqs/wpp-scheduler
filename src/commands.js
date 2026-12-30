@@ -1,4 +1,5 @@
 const state = require("./state");
+const { toSPDate } = require("./helpers");
 const persistence = require("./persistence");
 const {
   dailyReset,
@@ -46,10 +47,8 @@ async function handleClear(msg) {
   state.dispatchesDone = 0;
   state.processedMessages.clear();
   state.SCHEDULE = generateSchedule();
-  state.scheduleDate = new Date().toLocaleDateString("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  });
-  persistence.saveSchedule();
+  state.scheduleDate = toSPDate();
+  await persistence.saveSchedule();
   await persistence.saveQueue();
   await scheduleDispatches();
   await msg.reply("🗑️ Fila limpa com sucesso.");
@@ -112,7 +111,7 @@ async function handleFire(msg) {
 }
 
 async function handleStopMidnightReset(msg) {
-  state.resetCronTask.destroy();
+  state.resetCronTask?.destroy();
   state.resetCronTask = null;
   state.resetCronInitialized = false;
   await msg.reply("🛑 Reset diário da meia-noite interrompido.");

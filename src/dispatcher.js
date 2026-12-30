@@ -2,7 +2,7 @@ const state = require("./state");
 const { resolveGroups } = require("./neighborhood");
 const { sleep, shuffle, microVary } = require("./helpers");
 const persistence = require("./persistence");
-const { dailyReset, initResetScheduler } = require("./scheduler");
+const { initResetScheduler } = require("./scheduler");
 const { markAsSentInCycle } = require("./auto-scheduler");
 const { INSTANCE } = require("./config");
 
@@ -153,31 +153,6 @@ async function executeDispatch(index) {
         `📝 "${message.preview}"`,
     );
   } catch {}
-
-  if (state.dispatchesDone === 14) {
-    let loaded = 0;
-    try {
-      loaded = await dailyReset(false);
-    } catch (resetErr) {
-      await persistence.log(
-        "ERROR",
-        `Falha no reset pós-ciclo: ${resetErr.message}`,
-      );
-    }
-    try {
-      const myId = client.info.wid._serialized;
-      await client.sendMessage(
-        myId,
-        `🗑️ *Reset Acionado!*\n\n` +
-          `📦 ${loaded} anúncio(s) carregados automaticamente do banco.`,
-      );
-    } catch (msgErr) {
-      await persistence.log(
-        "ERROR",
-        `Falha no envio da mensagem pós-reset: ${msgErr.message}`,
-      );
-    }
-  }
 }
 
 module.exports = { queueDispatch, processDispatchQueue, executeDispatch };

@@ -23,4 +23,10 @@ function microVary(text) {
   return text.slice(0, pos) + char + text.slice(pos);
 }
 
-module.exports = { INVISIBLE_CHARS, sleep, shuffle, microVary };
+function toSPDate(date = new Date()) {
+  return new Date(date).toLocaleDateString("en-CA", {
+    timeZone: "America/Sao_Paulo",
+  });
+}
+
+module.exports = { INVISIBLE_CHARS, sleep, shuffle, microVary, toSPDate };

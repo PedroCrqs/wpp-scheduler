@@ -5,6 +5,7 @@ const qrcode = require("qrcode-terminal");
 const cron = require("node-cron");
 const state = require("./state");
 const { INSTANCE, ACCOUNTS, SESSIONS_DIR } = require("./config");
+const { toSPDate } = require("./helpers");
 const persistence = require("./persistence");
 const {
   generateSchedule,
@@ -261,10 +262,8 @@ client.once("ready", async () => {
     );
   } else {
     state.SCHEDULE = generateSchedule();
-    state.scheduleDate = new Date().toLocaleDateString("en-CA", {
-      timeZone: "America/Sao_Paulo",
-    });
-    persistence.saveSchedule();
+    state.scheduleDate = toSPDate();
+    await persistence.saveSchedule();
     await persistence.log(
       "BOT",
       `Cronograma gerado: ${state.SCHEDULE.join(", ")}`,
